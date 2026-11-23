@@ -338,8 +338,11 @@ type FastestModel struct {
 }
 
 type FetchModelsPayload struct {
-	Models []*biz.ModelIdentify `json:"models"`
-	Error  *string              `json:"error,omitempty"`
+	Models                    []*biz.ModelIdentify     `json:"models"`
+	Error                     *string                  `json:"error,omitempty"`
+	Fallback                  bool                     `json:"fallback"`
+	CodexCatalogVersion       *biz.CodexCatalogVersion `json:"codexCatalogVersion,omitempty"`
+	CodexCatalogSkippedReason *string                  `json:"codexCatalogSkippedReason,omitempty"`
 }
 
 type GetCacheDiagnosticsInput struct {
@@ -416,6 +419,24 @@ type PersonalModelsInput struct {
 	ProjectID *objects.GUID `json:"projectId,omitempty"`
 	APIKeyID  *objects.GUID `json:"apiKeyId,omitempty"`
 	Search    *string       `json:"search,omitempty"`
+}
+
+type PluginTaskExecution struct {
+	ID          int        `json:"id"`
+	ScheduledAt *time.Time `json:"scheduledAt,omitempty"`
+	StartedAt   time.Time  `json:"startedAt"`
+	FinishedAt  *time.Time `json:"finishedAt,omitempty"`
+	Status      string     `json:"status"`
+}
+
+type PluginTaskState struct {
+	Key        string                 `json:"key"`
+	Cron       string                 `json:"cron"`
+	Timezone   string                 `json:"timezone"`
+	Overridden bool                   `json:"overridden"`
+	Paused     bool                   `json:"paused"`
+	NextRunAt  *time.Time             `json:"nextRunAt,omitempty"`
+	Runs       []*PluginTaskExecution `json:"runs"`
 }
 
 type PromptProtectionRulePreviewInput struct {
@@ -502,9 +523,12 @@ type SignInPayload struct {
 }
 
 type SyncChannelModelsPayload struct {
-	ChannelID       objects.GUID `json:"channelID"`
-	SupportedModels []string     `json:"supportedModels"`
-	ManualModels    []string     `json:"manualModels"`
+	ChannelID                 objects.GUID             `json:"channelID"`
+	SupportedModels           []string                 `json:"supportedModels"`
+	ManualModels              []string                 `json:"manualModels"`
+	Fallback                  bool                     `json:"fallback"`
+	CodexCatalogVersion       *biz.CodexCatalogVersion `json:"codexCatalogVersion,omitempty"`
+	CodexCatalogSkippedReason *string                  `json:"codexCatalogSkippedReason,omitempty"`
 }
 
 type SystemModelSettingOnboarding struct {

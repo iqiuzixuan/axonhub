@@ -84,6 +84,8 @@ test('the shared table does not render developer rules or request settings in pe
         return { data: { developerSettings: [{ developer: 'Example', associations: [{ secret: true }] }] } };
       },
     },
+    '../data/schema': { referencePriceFields: ['input', 'output', 'cacheRead', 'cacheWrite'] },
+    './models-catalog-prices': { useReferencePriceFormat: () => String },
     '../context/models-context': {
       useModels: () => ({ setSelectedModels() {}, setResetRowSelection() {}, setOpen() {}, setCurrentDeveloper() {} }),
     },

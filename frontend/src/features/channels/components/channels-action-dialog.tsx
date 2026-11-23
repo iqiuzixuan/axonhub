@@ -51,6 +51,8 @@ import {
   useDisableChannelAPIKey,
   useEnableChannelAPIKey,
   useSyncChannelModels,
+  type CodexCatalogSkippedReason,
+  type CodexCatalogVersion,
 } from '../data/channels';
 import { claudecodeOAuthExchange, claudecodeOAuthStart } from '../data/claudecode';
 import { codexDecodeAuthJSON, codexOAuthExchange, codexOAuthStart } from '../data/codex';
@@ -336,6 +338,7 @@ const FetchedModelItem = memo(
     model,
     isAdded,
     isSelected,
+    disabled,
     onToggle,
     addedLabel,
     willRemoveLabel,
@@ -345,6 +348,7 @@ const FetchedModelItem = memo(
     model: string;
     isAdded: boolean;
     isSelected: boolean;
+    disabled: boolean;
     onToggle: () => void;
     addedLabel: string;
     willRemoveLabel: string;
@@ -360,10 +364,10 @@ const FetchedModelItem = memo(
             : 'hover:bg-accent cursor-pointer'
       }`}
     >
-      <Checkbox checked={isSelected} onCheckedChange={onToggle} />
+      <Checkbox checked={isSelected} disabled={disabled} onCheckedChange={onToggle} />
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className='flex min-w-0 flex-1 cursor-pointer flex-col' onClick={onToggle}>
+          <span className={`flex min-w-0 flex-1 flex-col ${disabled ? '' : 'cursor-pointer'}`} onClick={disabled ? undefined : onToggle}>
             <span className='truncate'>{model}</span>
             <span className='text-muted-foreground block truncate text-xs'>{pricingSummary ?? noPricingLabel}</span>
           </span>
@@ -586,6 +590,11 @@ export function ChannelsActionDialog({
   const [newModel, setNewModel] = useState('');
   const [selectedDefaultModels, setSelectedDefaultModels] = useState<string[]>([]);
   const [fetchedModels, setFetchedModels] = useState<string[]>([]);
+  const [codexCatalog, setCodexCatalog] = useState<{
+    version: CodexCatalogVersion | null;
+    fallback: boolean;
+    skippedReason: CodexCatalogSkippedReason | null;
+  }>();
   const [fetchedModelPrices, setFetchedModelPrices] = useState<Record<string, ModelPrice>>({});
   const [useFetchedModels, setUseFetchedModels] = useState(false);
   const providerRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -849,6 +858,7 @@ export function ChannelsActionDialog({
       setConfirmDisableKey(null);
       setPatternError(null);
       setFetchedModels([]);
+      setCodexCatalog(undefined);
       setUseFetchedModels(false);
       setShowFetchedModelsPanel(false);
       setShowSupportedModelsPanel(false);
@@ -1992,6 +2002,16 @@ export function ChannelsActionDialog({
         return;
       }
 
+      setCodexCatalog(
+        channelType === 'codex'
+          ? {
+              version: result.codexCatalogVersion,
+              fallback: result.fallback,
+              skippedReason: result.codexCatalogSkippedReason,
+            }
+          : undefined
+      );
+
       const models = result.models.map((m) => m.id);
       const nextFetchedModelPrices: Record<string, ModelPrice> = {};
       for (const model of result.models) {
@@ -2029,6 +2049,7 @@ export function ChannelsActionDialog({
       channelID: channelId,
       pattern: formPattern.trim() ? formPattern : undefined,
     });
+    if (result.fallback) return [];
 
     // Sync is authoritative for both lists; refreshing only supportedModels
     // leaves manualModels stale and makes the header count drift from the badges.
@@ -2098,8 +2119,10 @@ export function ChannelsActionDialog({
 
   // Select all filtered models
   const selectAllFilteredModels = useCallback(() => {
-    setSelectedFetchedModels(filteredFetchedModels);
-  }, [filteredFetchedModels]);
+    setSelectedFetchedModels(
+      codexCatalog?.fallback ? filteredFetchedModels.filter((model) => !supportedModels.includes(model)) : filteredFetchedModels
+    );
+  }, [codexCatalog, filteredFetchedModels, supportedModels]);
 
   // Deselect all
   const deselectAllFetchedModels = useCallback(() => {
@@ -2115,7 +2138,7 @@ export function ChannelsActionDialog({
 
       selectedFetchedModels.forEach((model) => {
         if (prev.includes(model)) {
-          modelsToRemove.push(model);
+          if (!codexCatalog?.fallback) modelsToRemove.push(model);
         } else {
           modelsToAdd.push(model);
         }
@@ -2131,7 +2154,7 @@ export function ChannelsActionDialog({
     }
 
     setSelectedFetchedModels([]);
-  }, [selectedFetchedModels]);
+  }, [codexCatalog, selectedFetchedModels]);
 
   // Close panel handler
   const closeFetchedModelsPanel = useCallback(() => {
@@ -2177,6 +2200,7 @@ export function ChannelsActionDialog({
 
   // Remove deprecated models (models in supportedModels but not in fetchedModels and not manual)
   const removeDeprecatedModels = useCallback(() => {
+    if (codexCatalog?.fallback) return;
     const fetchedModelsSet = new Set(fetchedModels);
     const manualModelsSet = new Set(manualModels);
     // Deprecated = not fetched AND not manual
@@ -2185,7 +2209,7 @@ export function ChannelsActionDialog({
     setSupportedModels((prev) => prev.filter((model) => fetchedModelsSet.has(model) || manualModelsSet.has(model)));
     // Remove deprecated models from manualModels (should be none, but for consistency)
     setManualModels((prev) => prev.filter((model) => !deprecatedModels.includes(model)));
-  }, [fetchedModels, supportedModels, manualModels]);
+  }, [codexCatalog, fetchedModels, supportedModels, manualModels]);
 
   // Count of deprecated models
   const deprecatedModelsCount = useMemo(() => {
@@ -2240,6 +2264,7 @@ export function ChannelsActionDialog({
     setManualModels(initialRow?.manualModels || []);
     setSelectedDefaultModels([]);
     setFetchedModels([]);
+    setCodexCatalog(undefined);
     setUseFetchedModels(false);
     // Reset expandable panel states
     setShowFetchedModelsPanel(false);
@@ -3914,6 +3939,22 @@ export function ChannelsActionDialog({
                   </Button>
                 </div>
 
+                {codexCatalog?.version && (
+                  <p className='text-muted-foreground mb-2 text-xs'>
+                    {t('channels.messages.codexCatalogVersion', {
+                      version: codexCatalog.version.version,
+                      source: t(`channels.messages.codexCatalogVersionSources.${codexCatalog.version.source}`),
+                    })}
+                  </p>
+                )}
+                {codexCatalog?.fallback && (
+                  <p role='status' className='text-muted-foreground mb-2 text-xs'>
+                    {codexCatalog.skippedReason
+                      ? t(`channels.messages.codexCatalogFetchSkipped.${codexCatalog.skippedReason}`)
+                      : t('channels.messages.codexCatalogFetchFallback')}
+                  </p>
+                )}
+
                 {/* Search */}
                 <div className='relative mb-3'>
                   <Search className='text-muted-foreground absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2' />
@@ -4018,6 +4059,7 @@ export function ChannelsActionDialog({
                             model={model}
                             isAdded={isAdded}
                             isSelected={isSelected}
+                            disabled={isAdded && codexCatalog?.fallback === true}
                             onToggle={() => toggleFetchedModelSelection(model)}
                             addedLabel={t('channels.dialogs.fields.supportedModels.added')}
                             willRemoveLabel={t('channels.dialogs.fields.supportedModels.willRemove')}
@@ -4049,7 +4091,7 @@ export function ChannelsActionDialog({
                     className='flex-1'
                     size='sm'
                     onClick={removeDeprecatedModels}
-                    disabled={deprecatedModelsCount === 0}
+                    disabled={codexCatalog?.fallback || deprecatedModelsCount === 0}
                   >
                     <Trash2 className='mr-1 h-4 w-4' />
                     {t('channels.dialogs.buttons.removeDeprecated', { count: deprecatedModelsCount })}

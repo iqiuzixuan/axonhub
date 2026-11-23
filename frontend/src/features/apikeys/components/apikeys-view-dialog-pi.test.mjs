@@ -21,6 +21,7 @@ const models = ['allowed', 'blocked'].map((modelID) => ({ node: {
 const mocks = {
   React, useState: React.useState, useEffect: React.useEffect, useMemo: React.useMemo,
   formatApiKeyLabel: (name) => name,
+  getBasePath: () => '/axonhub',
   useTranslation: () => ({ t: (key) => key }),
   useCopyToClipboard: () => ({ isCopied: false, handleCopy() {} }),
   useApiKeysContext: () => ({
@@ -58,6 +59,7 @@ test('Pi tab reaches the model export and respects the loaded key profile', () =
   assert.deepEqual(provider.models.map((model) => model.id), ['allowed']);
   assert.equal(provider.models[0].thinkingLevelMap.high, 'high');
   assert.equal(provider.apiKey, 'ah-test-not-a-real-key');
+  assert.equal(provider.baseUrl, 'http://localhost:8090/axonhub/v1');
   assert.equal(JSON.parse(block.displayCode).providers.axonhub.apiKey, 'ah-...-key');
 });
 
