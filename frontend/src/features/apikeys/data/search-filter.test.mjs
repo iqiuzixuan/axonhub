@@ -6,11 +6,10 @@ import ts from 'typescript';
 import { z } from 'zod';
 import { buildAPIKeySearchFilter } from './search-filter.ts';
 
-test('list searches preserve key matching and add the owner name as an alternative', () => {
-  assert.deepEqual(buildAPIKeySearchFilter('  张 三  ', { canViewUsers: true, includeKey: true }), {
+test('list searches match the label or the owner name', () => {
+  assert.deepEqual(buildAPIKeySearchFilter('  张 三  ', { canViewUsers: true }), {
     or: [
       { nameContainsFold: '张 三' },
-      { keyContainsFold: '张 三' },
       { hasUserWith: [{ nameContainsFold: '张 三' }] },
     ],
   });
@@ -18,11 +17,8 @@ test('list searches preserve key matching and add the owner name as an alternati
 
 test('unavailable user details cannot be searched and blank input does not add a filter', () => {
   assert.deepEqual(buildAPIKeySearchFilter('Alex', { canViewUsers: false }), { or: [{ nameContainsFold: 'Alex' }] });
-  assert.deepEqual(buildAPIKeySearchFilter('test-key', { canViewUsers: false, includeKey: true }), {
-    or: [{ nameContainsFold: 'test-key' }, { keyContainsFold: 'test-key' }],
-  });
   for (const search of [undefined, '', ' \t\u3000 ']) {
-    assert.deepEqual(buildAPIKeySearchFilter(search, { canViewUsers: true, includeKey: true }), {});
+    assert.deepEqual(buildAPIKeySearchFilter(search, { canViewUsers: true }), {});
   }
 });
 

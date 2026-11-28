@@ -22,9 +22,14 @@ func memberPageFrontendQuery(t *testing.T, path, name string) string {
 	t.Helper()
 	source, err := os.ReadFile("../../../frontend/src/" + path)
 	require.NoError(t, err)
-	match := regexp.MustCompile("(?s)const " + regexp.QuoteMeta(name) + " = `([^`]+)`").FindSubmatch(source)
-	require.Len(t, match, 2)
-	return string(match[1])
+	readConst := func(name string) string {
+		match := regexp.MustCompile("(?s)const " + regexp.QuoteMeta(name) + " = `([^`]+)`").FindSubmatch(source)
+		require.Len(t, match, 2)
+		return string(match[1])
+	}
+	return regexp.MustCompile(`\$\{[A-Z_]+\}`).ReplaceAllStringFunc(readConst(name), func(ref string) string {
+		return readConst(ref[2 : len(ref)-1])
+	})
 }
 
 func TestMemberPageQueries(t *testing.T) {
@@ -65,8 +70,9 @@ func TestMemberPageQueries(t *testing.T) {
 		require.NoError(t, c.Post(`query { apiKeys(first: 100) { edges { node { name } } } }`, &keys))
 		require.Len(t, keys.APIKeys.Edges, 1)
 		var users any
-		err := c.Post(memberPageFrontendQuery(t, "gql/users.ts", "USERS_QUERY"), &users, client.Var("first", 100))
-		require.ErrorContains(t, err, "permission denied")
+		query := memberPageFrontendQuery(t, "gql/users.ts", "USERS_QUERY")
+		require.ErrorContains(t, c.Post(query, &users, client.Var("first", 100), client.Var("includeRoles", true)), "permission denied")
+		require.NoError(t, c.Post(query, &users, client.Var("first", 100), client.Var("includeRoles", false)))
 	})
 
 	t.Run("creator options need no role permission and stay in the current project", func(t *testing.T) {

@@ -10,6 +10,7 @@ const compile = (source) => ts.transpileModule(source, {
 }).outputText;
 const load = (source) => import(`data:text/javascript;base64,${Buffer.from(compile(source)).toString('base64')}`);
 const pi = await load(readFileSync(new URL('../data/pi-models-config.ts', import.meta.url), 'utf8'));
+const codex = await load(readFileSync(new URL('../data/codex-compatibility-examples.ts', import.meta.url), 'utf8'));
 const passthrough = ({ children }) => React.createElement(React.Fragment, null, children);
 let detail;
 let blocks;
@@ -32,6 +33,7 @@ const mocks = {
   useApiKey: (id) => { assert.equal(id, 'key-1'); return { data: detail }; },
   useQueryAllModels: () => ({ data: { edges: models } }),
   buildPiModelsConfig: pi.buildPiModelsConfig,
+  buildCodexCompatibilityExamples: codex.buildCodexCompatibilityExamples,
   serializePiModelsConfig: pi.serializePiModelsConfig,
   highlightMaskedCode: async () => ['', ''],
   MaskedCodeBlock: ({ language, realCode, displayCode, children }) => {
@@ -79,7 +81,8 @@ test('Codex compatibility guide follows the saved switch and preserves the Pi ex
     assert.equal(html.includes('data-tab="codexCompatibility"'), enabled);
     assert.match(html, /data-tab="pi"/);
     if (enabled) {
-      assert.ok(blocks.some((block) => block.realCode.includes('personal_access_token') && block.realCode.includes('/codex')));
+      assert.ok(blocks.some((block) => block.language === 'json' && block.realCode.includes('personal_access_token')));
+      assert.ok(blocks.some((block) => block.language === 'toml' && block.realCode.includes('/axonhub/codex')));
     }
   }
   codexEnabled = false;

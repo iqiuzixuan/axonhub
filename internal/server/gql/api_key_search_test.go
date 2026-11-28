@@ -69,7 +69,6 @@ func TestAPIKeySearch_OwnerNameAndPagination(t *testing.T) {
 			"typeNotIn": []string{"noauth"}, "statusIn": []string{"enabled", "disabled"},
 			"or": []map[string]any{
 				{"nameContainsFold": term},
-				{"keyContainsFold": term},
 				{"hasUserWith": []map[string]any{{"nameContainsFold": term}}},
 			},
 		}
@@ -93,7 +92,8 @@ func TestAPIKeySearch_OwnerNameAndPagination(t *testing.T) {
 	require.NoError(t, c.Post(query, &byName, client.Var("where", searchWhere("A-UNRELATED-000"))))
 	require.Equal(t, 1, byName.APIKeys.TotalCount)
 	require.NoError(t, c.Post(query, &byKey, client.Var("where", searchWhere("test-first-match"))))
-	require.Equal(t, 1, byKey.APIKeys.TotalCount)
+	require.Zero(t, byKey.APIKeys.TotalCount)
+	require.ErrorContains(t, c.Post(query, &byKey, client.Var("where", map[string]any{"keyContainsFold": "test-first-match"})), "unknown field")
 	where := searchWhere("Alex")
 	where["statusIn"] = []string{"archived"}
 	require.NoError(t, c.Post(query, &archived, client.Var("where", where)))

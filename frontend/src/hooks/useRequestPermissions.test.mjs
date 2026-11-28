@@ -47,7 +47,7 @@ const { useRequestsColumns } = load('../features/requests/components/requests-co
   '../utils/metric-colors': metricColors,
   '../utils/use-metric-colors': metricColorHook,
   '../utils/tokens-per-second': {},
-  '../utils/upstream-model-audit': { getUpstreamModelAudit: () => ({ status: 'matched' }), getRequestModelAuditTooltip: () => '' },
+  '../utils/upstream-model-audit': { getRealtimeRouteModel: (format, model) => format === 'openai/realtime' ? model : undefined, getUpstreamModelAudit: () => ({ status: 'matched' }), getRequestModelAuditTooltip: () => '' },
   './help': { getStatusColor: () => '' },
 });
 function permissions(projectId) {
@@ -123,12 +123,13 @@ test('project Admin scopes enable only that project; system administration enabl
   assert.equal(permissions().canViewDetails, false);
 });
 
-function renderModelCell(modelID, requestedModelID, actualModel) {
+function renderModelCell(modelID, requestedModelID, actualModel, format = 'openai/chat_completions') {
   function Probe() {
     const columns = useRequestsColumns();
     const ModelCell = columns.find((column) => column.id === 'modelID').cell;
     return React.createElement(ModelCell, { row: { original: {
-      modelID, requestedModelID, format: 'openai/chat_completions',
+      modelID, requestedModelID, format,
+      usageLogs: { edges: [{ node: { modelID: actualModel } }] },
       executions: { edges: [{ node: { modelID: actualModel, format: 'openai/chat_completions' } }] },
     } } });
   }
@@ -142,6 +143,9 @@ test('ordinary users never render the execution-model tooltip, even with stale p
   assert.ok(html.includes('public-A'));
   assert.ok(!html.includes('secret-C'));
   assert.ok(!html.includes('billing.routing'));
+  const realtime = renderModelCell('public-A', 'public-A', 'secret-C', 'openai/realtime');
+  assert.ok(!realtime.includes('secret-C'));
+  assert.ok(!realtime.includes('realtimeRoutedModel'));
 });
 
 test('administrators can inspect mapping while the main model follows either policy', () => {
