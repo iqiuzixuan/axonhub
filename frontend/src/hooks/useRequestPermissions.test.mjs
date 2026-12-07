@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { formatModelLabel } from '../utils/model-label.ts';
 import * as routePermissions from '../config/route-permission.ts';
+import * as requestFilters from '../features/requests/utils/request-filters.ts';
 
 const require = createRequire(import.meta.url);
 let user;
@@ -45,6 +46,7 @@ const { useRequestsColumns } = load('../features/requests/components/requests-co
   '@/features/system/data/system': { useGeneralSettings: () => ({}), useSecuritySettings: () => ({}), useUpdateSecuritySettings: () => ({}) },
   '../../../hooks/useRequestPermissions': { useRequestPermissions },
   '../utils/metric-colors': metricColors,
+  '../utils/request-filters': requestFilters,
   '../utils/use-metric-colors': metricColorHook,
   '../utils/tokens-per-second': {},
   '../utils/upstream-model-audit': { getRealtimeRouteModel: (format, model) => format === 'openai/realtime' ? model : undefined, getUpstreamModelAudit: () => ({ status: 'matched' }), getRequestModelAuditTooltip: () => '' },

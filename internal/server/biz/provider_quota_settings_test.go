@@ -44,6 +44,7 @@ func TestSystemService_ProviderQuotaCollectionSettings_DefaultsToEnabled(t *test
 	require.True(t, settings.Providers["zhipu"])
 	require.Contains(t, settings.Providers, "deepseek")
 	require.True(t, settings.Providers["deepseek"])
+	require.True(t, settings.Providers["mistral"])
 }
 
 func TestSystemService_ProviderQuotaCollectionSettings_CachesDefaults(t *testing.T) {
