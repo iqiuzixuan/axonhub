@@ -2522,7 +2522,7 @@ export function ChannelsActionDialog({
               className={`flex min-h-0 flex-1 flex-col overflow-hidden py-1 transition-all duration-300 ${showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel ? 'pr-2' : 'pr-0'}`}
             >
               <Form {...form}>
-                <form id='channel-form' onSubmit={form.handleSubmit(onSubmit)} className='flex min-h-0 flex-1 flex-col space-y-6 p-0.5'>
+                <form id='channel-form' noValidate onSubmit={form.handleSubmit(onSubmit)} className='flex min-h-0 flex-1 flex-col space-y-6 p-0.5'>
                   {/* Provider Selection - Left Side */}
                   <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row md:gap-6'>
                     <div className='flex max-h-48 min-h-0 w-full flex-shrink-0 flex-col md:max-h-none md:w-60'>
@@ -3045,14 +3045,20 @@ export function ChannelsActionDialog({
                                     data-testid='channel-base-url-select'
                                   />
                                 ) : (
+                                  // Use type='url' (ignored by Bitwarden's field collector) and autoComplete='off'
+                                  // so password managers do not treat Base URL as a login or password field.
                                   <Input
                                     {...field}
+                                    type='url'
                                     value={isRealtimeProtocol(selectedApiFormat)
                                       ? getChannelBaseURLInputValue(selectedApiFormat, field.value, realtimeHost)
                                       : field.value ?? ''}
                                     onChange={isRealtimeProtocol(selectedApiFormat) ? (event) => setRealtimeHost(event.target.value) : field.onChange}
                                     placeholder={isRealtimeProtocol(selectedApiFormat) ? '' : baseURLPlaceholder}
                                     autoComplete='off'
+                                    data-bwignore='true'
+                                    data-1p-ignore='true'
+                                    data-lpignore='true'
                                     data-form-type='other'
                                     aria-invalid={!isRealtimeProtocol(selectedApiFormat) && !!fieldState.error}
                                     data-testid='channel-base-url-input'
@@ -3419,7 +3425,10 @@ export function ChannelsActionDialog({
                                             readOnly={!showApiKey}
                                             placeholder={t('channels.dialogs.fields.apiKey.editPlaceholder')}
                                             className='min-h-[80px] resize-y pr-10 font-mono text-sm md:col-span-6'
-                                            autoComplete='new-password'
+                                            autoComplete='off'
+                                            data-bwignore='true'
+                                            data-1p-ignore='true'
+                                            data-lpignore='true'
                                             data-form-type='other'
                                             spellCheck={false}
                                             aria-invalid={!!fieldState.error}
@@ -3489,7 +3498,10 @@ export function ChannelsActionDialog({
                                         onBlur={() => field.onBlur()}
                                         placeholder={t('channels.dialogs.fields.apiKey.placeholder')}
                                         className='min-h-[80px] resize-y font-mono text-sm md:col-span-6'
-                                        autoComplete='new-password'
+                                        autoComplete='off'
+                                        data-bwignore='true'
+                                        data-1p-ignore='true'
+                                        data-lpignore='true'
                                         data-form-type='other'
                                         spellCheck={false}
                                         aria-invalid={!!fieldState.error}
@@ -3552,7 +3564,17 @@ export function ChannelsActionDialog({
                                 <FormLabel className='pt-2 font-medium md:col-span-2 md:text-right'>{t('channels.dialogs.cpa.managementURL')}</FormLabel>
                                 <div className='space-y-1 md:col-span-6'>
                                   <FormControl>
-                                    <Input {...field} value={field.value ?? ''} placeholder='http://cpa:8317' />
+                                    <Input
+                                      {...field}
+                                      value={field.value ?? ''}
+                                      type='url'
+                                      autoComplete='off'
+                                      data-bwignore='true'
+                                      data-1p-ignore='true'
+                                      data-lpignore='true'
+                                      data-form-type='other'
+                                      placeholder='http://cpa:8317'
+                                    />
                                   </FormControl>
                                   <FormDescription>{t('channels.dialogs.cpa.managementURLHint')}</FormDescription>
                                   <FormMessage />
@@ -3572,7 +3594,10 @@ export function ChannelsActionDialog({
                                       {...field}
                                       value={field.value ?? ''}
                                       type='password'
-                                      autoComplete='new-password'
+                                      autoComplete='off'
+                                      data-bwignore='true'
+                                      data-1p-ignore='true'
+                                      data-lpignore='true'
                                       data-form-type='other'
                                       spellCheck={false}
                                       placeholder={t(isEdit || isDuplicate ? 'channels.dialogs.cpa.keepKey' : 'channels.dialogs.cpa.enterKey')}
@@ -3638,7 +3663,10 @@ export function ChannelsActionDialog({
                                 <Input
                                   type='password'
                                   placeholder={t('channels.dialogs.fields.managementApiKey.placeholder')}
-                                  autoComplete='new-password'
+                                  autoComplete='off'
+                                  data-bwignore='true'
+                                  data-1p-ignore='true'
+                                  data-lpignore='true'
                                   data-form-type='other'
                                   spellCheck={false}
                                   {...field}
@@ -3668,7 +3696,10 @@ export function ChannelsActionDialog({
                                     onChange={field.onChange}
                                     onBlur={field.onBlur}
                                     placeholder={t('channels.dialogs.fields.commandCodeQuota.authCookie.placeholder')}
-                                    autoComplete='new-password'
+                                    autoComplete='off'
+                                    data-bwignore='true'
+                                    data-1p-ignore='true'
+                                    data-lpignore='true'
                                     data-form-type='other'
                                     spellCheck={false}
                                     aria-invalid={!!fieldState.error}
@@ -3712,7 +3743,10 @@ export function ChannelsActionDialog({
                                     onChange={field.onChange}
                                     onBlur={field.onBlur}
                                     placeholder={t('channels.dialogs.fields.ollamaQuota.authCookie.placeholder')}
-                                    autoComplete='new-password'
+                                    autoComplete='off'
+                                    data-bwignore='true'
+                                    data-1p-ignore='true'
+                                    data-lpignore='true'
                                     data-form-type='other'
                                     spellCheck={false}
                                     aria-invalid={!!fieldState.error}
